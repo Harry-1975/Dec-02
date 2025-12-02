@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Listening Challenge</title>
+<style>
+:root{
+  --bg: #fbf6ee;
+  --card: #fff;
+  --muted: #6b5e4a;
+  --accent: #ff9800;
+  --brown: #6b3f25;
+  --success: #4caf50;
+  --danger: #e53935;
+  --hover-glow: #fbd380;
+  --selected-blue: #0d47a1;
+}
+body{ background: var(--bg); font-family: "Times New Roman", serif; display:flex; justify-content:center; padding:20px 12px; }
+.app{ max-width: 860px; width: 100%; background: var(--card); border-radius:14px; padding:24px; box-shadow:0 8px 30px rgba(30,30,30,0.08); }
+.logo{text-align:center; margin-bottom:4px;}
+.logo .title{ display:inline-block; padding:8px 16px; border-radius:10px; background:linear-gradient(90deg,#fffafa,#fff1dd); font-weight:bold; font-size:1.45rem; }
+.top-meta{text-align:center;margin-bottom:12px;}
+.progress{color:var(--muted);font-size:1.15rem;}
+.set-label{font-weight:bold;font-size:1.25rem;margin-top:4px;}
+.timer-box{ display:flex; flex-direction:column; align-items:center; gap:12px; margin-bottom:12px; }
+.countdown{ background:#fff7ec; border:1px solid #f0d7b8; padding:14px 18px; border-radius:10px; width:220px; text-align:center; font-weight:bold; color:var(--brown); font-size:1.25rem; }
+.play-button{ padding:10px 18px; border-radius:8,next:8px; border:none; background: var(--brown); color:white; cursor:pointer; font-size:1.15rem; font-family: "Times New Roman", serif; }
+.play-button:hover{box-shadow:0 0 10px var(--hover-glow);}
+#skipCountdownBtn{ background:#d84315; font-size:1rem; padding:9px 16px; }
+.play-instruction{text-align:center; color:red; font-weight:bold; font-size:1.3rem; margin-top:8px; margin-bottom:0px;}
+.mc-section{ margin-top:0px; }
+.per-q{ margin-bottom:10px; }
+.mc-question{font-weight:bold;margin-bottom:4px;font-size:1.2rem;}
+.mc-options-box{ background:linear-gradient(180deg,#ffffff,#fff4e6); border:1px solid #ecd7b8; border-radius:10px; padding:10px 14px; display:flex; flex-direction:column; gap:4px; box-shadow:0 3px 6px rgba(0,0,0,0.03); font-size:1.18rem; }
+.mc-option-wrapper{ display:flex; align-items:flex-start; gap:6px; padding:6px 8px; border-radius:6px; cursor:pointer; transition:0.3s; color:#000; font-family: "Times New Roman", serif; }
+.mc-option-wrapper:hover{box-shadow:0 0 8px var(--hover-glow);}
+.mc-option-wrapper.disabled{cursor:not-allowed;opacity:0.6;}
+.mc-option-wrapper.selected{ background:linear-gradient(145deg,#0d47a1,#1976d2); color:white; font-weight:bold; }
+.mc-option-wrapper input[type="radio"]{ margin-top:2px; accent-color: var(--selected-blue); }
+.option-label{ user-select:none; }
+.next-row{ display:flex; justify-content:center; align-items:center; margin-top:18px; gap:12px; }
+.next-btn{ background: linear-gradient(135deg, #ff8f00, #e65100); color: white; border: none; padding: 14px 40px; border-radius: 50px; cursor: pointer; font-weight: bold; font-size: 1.3rem; font-family: "Times New Roman", serif; box-shadow: 0 8px 28px rgba(255, 111, 0, 0.45); transition: all 0.35s ease; position: relative; overflow: hidden; }
+.next-btn:hover{ transform: translateY(-5px); box-shadow: 0 15px 40px rgba(255, 111, 0, 0.6); }
+.next-btn::after{ content: "→"; margin-left: 12px; font-size: 1.5rem; font-weight: bold; transition: transform 0.3s ease; }
+.next-btn:hover::after{ transform: translateX(8px); }
+.audio-ribbon{ display:none; margin:12px 0; max-width:760px; }
+audio{ width:100%; display:none; }
+.saved-notify{ position:fixed; top:18px; right:18px; background:var(--success); color:white; padding:10px 14px; border-radius:8px; box-shadow:0 10px 30px rgba(0,0,0,0.15); display:flex; align-items:center; opacity:0; pointer-events:none; transition:all 0.3s ease; z-index:9999; font-weight:bold; font-size:0.95rem; }
+.saved-notify.show{opacity:1;pointer-events:auto;}
+#resultOverlay{ display:none; max-width:860px; margin:20px auto 0 auto; padding:24px; background:#fffbe0; border-radius:14px; box-shadow:0 8px 30px rgba(30,30,30,0.1); font-family:"Times New Roman", serif; }
+.result-box{ border:1px solid #ccc; border-radius:10px; padding:12px 14px; margin-bottom:16px; background:#fff; }
+.option-result{ padding:6px 8px; border-radius:6px; margin-bottom:4px; display:flex; align-items:center; gap:6px; }
+.correct-answer{ border:2px solid #2e8b35; background:#d8f6df; color:#0b5b2b; font-weight:bold; }
+.wrong-answer{ border:2px solid #c73232; background:#f8d6d6; color:#8b0000; font-weight:bold; }
+.checkmark{color:#2e8b35;font-weight:bold;}
+.crossmark{color:#c73232;font-weight:bold;}
+.score-box{ font-weight:bold; font-size:1.3rem; margin-bottom:10px; padding:12px 18px; border-radius:8px; background:linear-gradient(90deg,#fff8b0,#ffe680); text-align:center; }
+#congratsOverlay{
+  display:none;
+  position:fixed;
+  inset:0;
+  background: rgba(0,0,0,0.45);
+  z-index:10000;
+  align-items:center;
+  justify-content:center;
+}
+#congratsCard{
+  max-width:720px;
+  width:90%;
+  background: linear-gradient(135deg,#ffffff,#fff8f0);
+  border-radius:18px;
+  padding:28px;
+  text-align:center;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+  animation: popIn 400ms ease;
+}
+@keyframes popIn{ from{transform:translateY(10px) scale(.98); opacity:0} to{transform:none; opacity:1} }
+#congratsCard h1{ font-size:2rem; margin:6px 0; color:#2e6b3e; font-weight:bold; }
+#congratsCard p{ font-size:1.05rem; margin:10px 0 18px 0; color: #5b5b5b; }
+#seeResultsBtn{
+  display:inline-block;
+  padding:14px 22px;
+  border-radius:12px;
+  background: linear-gradient(90deg,#ffb74d,#ff8a65);
+  color:white;
+  font-weight:bold;
+  font-size:1.1rem;
+  border:none;
+  cursor:pointer;
+  box-shadow:0 8px 30px rgba(255,140,65,0.25);
+}
+#seeResultsBtn:hover{ transform:translateY(-3px); transition:all .18s ease; }
+.glow-instruction{
+  text-align:center; font-weight:bold; font-size:1.25rem; color:#6b3f25; text-shadow: 0 0 6px #ff8f00;
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="logo"><div class="title">Listening Challenge</div></div>
+  <div class="top-meta">
+    <div class="progress" id="progressText">1 out of 3</div>
+    <div class="set-label" id="setLabel">Listening Question Set 1–3</div>
+  </div>
+  <div class="timer-box">
+    <div class="countdown" id="countdownBox">Loading...</div>
+    <button id="skipCountdownBtn" class="play-button">Skip Countdown</button>
+  </div>
+  <div id="studyInstruction" class="glow-instruction">
+    Study the questions before listening
+  </div>
+  <div style="text-align:center; margin-top:12px;">
+    <button id="playBtn" class="play-button" style="display:none;">Play Audio ▶</button>
+    <div id="audioNote" class="play-instruction" style="display:none;">Each audio will be played twice</div>
+  </div>
+  <div class="audio-ribbon" id="audioRibbon">
+    <audio id="audioPlayer" preload="auto" controls style="display:none;">
+      <source id="audioSource" src="" type="audio/wav">
+      Your browser does not support the audio element.
+    </audio>
+  </div>
+  <audio id="beepAudio" src="beep.wav" preload="auto"></audio>
+  <div class="mc-section" id="mcSection"></div>
+  <div class="next-row">
+    <button id="nextBtn" class="next-btn">Next Challenge</button>
+  </div>
+</div>
+
+<div id="congratsOverlay">
+  <div id="congratsCard">
+    <img src="https://media.giphy.com/media/111ebonMs90YLu/giphy.gif" alt="celebrate" style="max-width:220px;margin:0 auto 12px auto;display:block;" />
+    <h1>Challenge Completed Successfully!</h1>
+    <p>Click below to view your results!</p>
+    <button id="seeResultsBtn">See Results</button>
+  </div>
+</div>
+
+<div id="resultOverlay"></div>
+<div class="saved-notify" id="savedNotify">Your answer was saved.</div>
+
+<script>
+// ===== DATA =====
+const TOTAL_PAGES = 3;
+const studySecondsPerQuestion = 15;
+
+const listeningSets = [
+  { audio: "01.wav", transcription: `ستاره های جنجالی بازهم خبرساز شدند .ظاهرا اين روزها در كاخ اليزه فرانسه خبرهايي است و رئيس‌جمهور هوسباز اين كشور براي چندمين بار هوس متاركه دارد و مي‌خواهد از همسر سوم خود كارلا بروني هم جدا شود و سخت به دنبال بهانه مي‌گرده. وقتي كمي در زندگي شخصي و خانوادگي ساركوزي دقيق مي‌شويم مي‌بينيم سراسر زندگي اين آقا پر از بي‌بندوباري است و ماجراهاي جدايي از همسر قبلي‌اش اين را ثابت مي‌كند. 
+سارکوزی پس از جدایی از دو همسر قبلی اش در کنار زندگی با برنی ارتباطی هم با خانمهای دیگر از جمله همسر یکی از سیاستمداران فرانسوی دارد که نحوه فاش شدن آن هم قصه جالبی دارد.
+البته، کارلا برنی همسر فعلی سارکوزی هم در روابط غیر اخلاقی و جداگانه با دیگران هم دست کمی از خود سارکوزی ندارد. ماجرای غیراخلاقی  برنی با افرادی مثل جاگر کوئین، دنیس پرز، دونالد ترامپ، و لوران نابیوس از جمله این  موارد است. آخرین موردش هم ارتباط ش با یک خواننده که این روزها برسرزبان شهروندان فرانسوی افتاده. حالا مردم فرانسه منتظرند تا ببینند سارکوزی و همسرش دومرتبه چه دسته گلی را می خواهند به آب بدهند و کی از همدیگر جدا شوند و هرکدامشان می خواهند با کی ازدواج بکنند تا این تبدیل بشود به یک سوژه داغ جنجالی برای روزنامه های غربی.
+
+`, questions:[
+      { id: "1-1", question: "1.How is Sarkozy described?", options:[
+          { answer: "A.	Promiscuous.", correct:true },
+          { answer: "B.	Humble.", correct:false },
+          { answer: "C.	Sincere.", correct:false },
+          { answer: "D.	Friendly.", correct:false }
+        ]},
+      { id: "1-2", question: "2.What do Sarkozy and his wife have in common?", options:[
+          { answer: "A.	Desire to be in the news.", correct:false },
+          { answer: "B.	Affairs out of wedlock.", correct:true },
+          { answer: "C.	Love for music and flower.", correct:false },
+          { answer: "D.	Divorced two times.", correct:false }
+        ]}
+    ]},
+  { audio: "02.wav", transcription: `سرمای کم سابقه زمستانی و بارش سنگین برف بخش هایی از آمریکای جنوبی را فلج کرده است...`, questions:[
+      { id: "2-1", question: "Hardest hit area?", options:[
+          { answer: "US", correct:false },
+          { answer: "Buenos Aires", correct:false },
+          { answer: "Argentina", correct:false },
+          { answer: "Chile", correct:true }
+        ]},
+      { id: "2-2", question: "Future expectation?", options:[
+          { answer: "Worse", correct:true },
+          { answer: "Rainfall", correct:false },
+          { answer: "Flood", correct:false },
+          { answer: "Warmer", correct:false }
+        ]}
+    ]},
+  { audio: "03.wav", transcription: `ظاهرا اين روزها در كاخ اليزه فرانسه خبرهايي است و رئيس‌جمهور هوسباز اين كشور...`, questions:[
+      { id: "3-1", question: "How is Sarkozy described?", options:[
+          { answer: "Promiscuous.", correct:true },
+          { answer: "Humble.", correct:false },
+          { answer: "Sincere.", correct:false },
+          { answer: "Friendly.", correct:false }
+        ]},
+      { id: "3-2", question: "What do Sarkozy and his wife have in common?", options:[
+          { answer: "Desire to be in the news.", correct:false },
+          { answer: "Affairs out of wedlock.", correct:true },
+          { answer: "Love for music and flower.", correct:false },
+          { answer: "Divorced two times.", correct:false }
+        ]}
+    ]}
+];
+
+let currentPage = 1;
+let isStudyPhase = true;
+let countdownInterval = null;
+let timeLeft = 0;
+const userAnswers = {};
+
+const progressText = document.getElementById("progressText");
+const setLabel = document.getElementById("setLabel");
+const countdownBox = document.getElementById("countdownBox");
+const skipCountdownBtn = document.getElementById("skipCountdownBtn");
+const playBtn = document.getElementById("playBtn");
+const mcSection = document.getElementById("mcSection");
+const nextBtn = document.getElementById("nextBtn");
+const audioRibbon = document.getElementById("audioRibbon");
+const audioPlayer = document.getElementById("audioPlayer");
+const audioSourceEl = document.getElementById("audioSource");
+const beepAudio = document.getElementById("beepAudio");
+const savedNotify = document.getElementById("savedNotify");
+const audioNote = document.getElementById("audioNote");
+const resultOverlay = document.getElementById("resultOverlay");
+const studyInstruction = document.getElementById("studyInstruction");
+const congratsOverlay = document.getElementById("congratsOverlay");
+const seeResultsBtn = document.getElementById("seeResultsBtn");
+
+let currentAudioTimeouts = [];
+let abortAudioSequence = false;
+
+// UTILS
+function formatTime(s){ return `${Math.floor(s/60).toString().padStart(2,'0')}:${(s%60).toString().padStart(2,'0')}`; }
+
+function showSavedNotification(){
+  savedNotify.classList.add("show");
+  clearTimeout(savedNotify._hideT);
+  savedNotify._hideT = setTimeout(()=>savedNotify.classList.remove("show"),1200);
+}
+
+function updateSkipButtonVisibility() {
+  skipCountdownBtn.style.display = (isStudyPhase && timeLeft > 0) ? "block" : "none";
+}
+
+// TIMER & PHASES
+function startStudyTimerForPage(page){
+  const set = listeningSets[page-1];
+  timeLeft = studySecondsPerQuestion * set.questions.length;
+  isStudyPhase = true;
+
+  countdownBox.style.display = "block";
+  countdownBox.textContent = `Study time — ${formatTime(timeLeft)}`;
+  playBtn.style.display = "none";
+  audioRibbon.style.display = "none";
+  audioNote.style.display = "none";
+  studyInstruction.style.display = "block";
+  disableMCQs(true);
+
+  abortAudioSequence = true;
+  clearAllAudioTimeouts();
+
+  // Reset audio players
+  try { beepAudio.pause(); beepAudio.currentTime = 0; } catch(e){}
+  try { audioPlayer.pause(); audioPlayer.currentTime = 0; } catch(e){}
+
+  updateSkipButtonVisibility();
+
+  if(countdownInterval) clearInterval(countdownInterval);
+  countdownInterval = setInterval(()=>{
+    timeLeft--;
+    if(timeLeft <= 0) {
+      clearInterval(countdownInterval);
+      enterPlayPhase();
+    } else {
+      countdownBox.textContent = `Study time — ${formatTime(timeLeft)}`;
+    }
+  },1000);
+}
+
+function enterPlayPhase(){
+  isStudyPhase = false;
+  countdownBox.style.display = "none";
+  updateSkipButtonVisibility(); // hides skip button
+  playBtn.style.display = "inline-block";
+  audioNote.style.display = "block";
+  audioNote.style.color = "red";
+  audioNote.textContent = "Each audio will be played twice";
+  studyInstruction.style.display = "none";
+  disableMCQs(false);
+}
+
+function disableMCQs(flag){
+  mcSection.querySelectorAll('input[type="radio"]').forEach(r=>r.disabled = flag);
+  mcSection.querySelectorAll('.mc-option-wrapper').forEach(div=>div.classList.toggle('disabled',flag));
+}
+
+function clearAllAudioTimeouts(){
+  currentAudioTimeouts.forEach(t=>clearTimeout(t));
+  currentAudioTimeouts = [];
+}
+
+// RENDER MCQs
+function renderMCQs(page){
+  const set = listeningSets[page-1];
+  mcSection.innerHTML = "";
+  set.questions.forEach(q=>{
+    const wrapper = document.createElement("div"); wrapper.className="per-q";
+    const questionEl = document.createElement("div"); questionEl.className="mc-question"; questionEl.textContent=q.question;
+    wrapper.appendChild(questionEl);
+
+    const optionsBox = document.createElement("div"); optionsBox.className="mc-options-box";
+    q.options.forEach((o,idx)=>{
+      const optWrapper = document.createElement("label"); optWrapper.className="mc-option-wrapper";
+      const input = document.createElement("input"); input.type="radio"; input.name=q.id; input.value=o.answer;
+      input.addEventListener("change",()=>{ 
+        userAnswers[q.id] = input.value; 
+        showSavedNotification(); 
+      });
+      const span = document.createElement("span"); span.className="option-label"; span.textContent=o.answer;
+      optWrapper.appendChild(input);
+      optWrapper.appendChild(span);
+      optionsBox.appendChild(optWrapper);
+    });
+    wrapper.appendChild(optionsBox);
+    mcSection.appendChild(wrapper);
+  });
+}
+
+// PLAY AUDIO
+function playAudioForPage(page){
+  const set = listeningSets[page-1];
+  audioRibbon.style.display = "block";
+  audioSourceEl.src = set.audio;
+  audioPlayer.load();
+  audioPlayer.style.display = "block";
+
+  abortAudioSequence = false;
+  let seqCount = 0;
+
+  function playSequence(){
+    if(abortAudioSequence) return;
+    seqCount++;
+    audioPlayer.currentTime = 0;
+    audioPlayer.play();
+    audioPlayer.onended = () => {
+      if(seqCount < 2) playSequence();
+    };
+  }
+  playSequence();
+}
+
+// RESULTS
+function showResultsPage(){
+  document.getElementById("app").style.display = "none";
+  let html = "";
+  let totalQuestions = 0;
+  let totalCorrect = 0;
+
+  listeningSets.forEach((set, idx) => {
+    html += `<div class="result-box">`;
+    html += `<div><strong>Audio #${idx+1}</strong></div>`;
+    html += `<div style="margin:8px 0; font-style:italic; color:#555;">${set.transcription}</div>`;
+    set.questions.forEach(q => {
+      totalQuestions++;
+      const userAns = userAnswers[q.id];
+      const correctOpt = q.options.find(o => o.correct).answer;
+      const isCorrect = userAns === correctOpt;
+      if(isCorrect) totalCorrect++;
+
+      html += `<div class="mc-options-box" style="margin-top:10px;">`;
+      q.options.forEach(o => {
+        let cls = "";
+        let icon = "";
+        let label = o.answer;
+        if(o.correct && o.answer === userAns){ cls="correct-answer"; icon="Correct "; label = "Your Answer (Correct): " + o.answer; }
+        else if(!o.correct && o.answer === userAns){ cls="wrong-answer"; icon="Wrong "; label = "Your Answer: " + o.answer; }
+        else if(o.correct){ cls="correct-answer"; icon="Correct "; label = "Correct Answer: " + o.answer; }
+        html += `<div class="option-result ${cls}">${icon}${label}</div>`;
+      });
+      html += `</div>`;
+    });
+    html += `</div>`;
+  });
+
+  const percent = Math.round((totalCorrect / totalQuestions) * 100);
+  resultOverlay.innerHTML = `<div class="score-box">Score: ${percent}% — ${totalCorrect}/${totalQuestions} correct</div>` + html;
+  resultOverlay.style.display = "block";
+}
+
+// INIT PAGE
+function initPage(){
+  progressText.textContent = `${currentPage} out of ${TOTAL_PAGES}`;
+  setLabel.textContent = `Listening Question Set ${currentPage}`;
+  renderMCQs(currentPage);
+  startStudyTimerForPage(currentPage);
+}
+
+// EVENT LISTENERS (attached once)
+skipCountdownBtn.addEventListener("click", () => {
+  if (countdownInterval) clearInterval(countdownInterval);
+  timeLeft = 0;
+  enterPlayPhase();
+});
+
+playBtn.addEventListener("click", () => playAudioForPage(currentPage));
+
+nextBtn.addEventListener("click", () => {
+  if(currentPage < TOTAL_PAGES){
+    currentPage++;
+    initPage();
+  } else {
+    congratsOverlay.style.display = "flex";
+  }
+});
+
+seeResultsBtn.addEventListener("click", () => {
+  congratsOverlay.style.display = "none";
+  showResultsPage();
+});
+
+// START
+initPage();
+</script>
+</body>
+</html>
